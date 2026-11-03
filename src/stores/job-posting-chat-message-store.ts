@@ -131,6 +131,8 @@ export const useJobPostingChatMessageStore = create<JobPostingChatMessageState>(
         const newMessage: Omit<JobPostingChatMessageType, "id"> = {
           message,
           messageType,
+          analyticsKind: messageType === "system" ? "automatic" : "user",
+          ...(messageType === "system" ? { isSystemMessage: true } : {}),
           metaPathList,
           senderId,
           createdAt: activityAt,
@@ -219,7 +221,6 @@ export const useJobPostingChatMessageStore = create<JobPostingChatMessageState>(
             senderId,
             receiverUserId: Number(receiverId),
           },
-          messageType,
         );
         void updateDesignerLastChatReceivedAtAfterSend(receiverId);
 

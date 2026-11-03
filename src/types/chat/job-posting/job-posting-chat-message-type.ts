@@ -18,6 +18,8 @@ export interface JobPostingChatMessageType {
   messageType: JobPostingChatMessageTypeEnum;
   metaPathList: MetaPathType[];
   senderId: string;
+  analyticsKind?: "user" | "automatic";
+  isSystemMessage?: boolean;
 
   createdAt: Timestamp | FieldValue;
   updatedAt: Timestamp | FieldValue;

@@ -97,7 +97,6 @@ for (const senderId of ["11", "22"])
           senderId,
           receiverUserId: Number(receiverId),
         },
-        "text",
       ]),
     );
   });

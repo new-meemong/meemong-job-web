@@ -1,3 +1,4 @@
+import type { ChatMessageRecord } from "../../lib/chat-message-recording-queue";
 import {
   arrayRemove,
   collection,
@@ -26,6 +27,7 @@ type LeaveChatChannelParams = {
   sourceCollection: string;
   userChannelCollection: string;
   systemMessageType: string;
+  recordAcceptedMessage: (record: ChatMessageRecord) => void;
 };
 
 type ApplyLeaveChatChannelWritesParams = {
@@ -173,6 +175,8 @@ export function applyLeaveChatChannelWrites({
     messageType: systemMessageType,
     metaPathList: [],
     senderId: "system",
+    analyticsKind: "automatic",
+    isSystemMessage: true,
     createdAt: timestamp,
     updatedAt: timestamp,
   });
@@ -215,6 +219,7 @@ export async function leaveChatChannelAtomically({
   sourceCollection,
   userChannelCollection,
   systemMessageType,
+  recordAcceptedMessage,
 }: LeaveChatChannelParams): Promise<number> {
   const channelRef = doc(firestore, sourceCollection, channelId);
   const userChannelRef = doc(
@@ -226,7 +231,8 @@ export async function leaveChatChannelAtomically({
     collection(firestore, `${sourceCollection}/${channelId}/messages`),
   );
 
-  return runTransaction(firestore, async (transaction) => {
+  let recordingReceiverId: string | null = null;
+  const unreadCount = await runTransaction(firestore, async (transaction) => {
     const userChannelSnapshot = await transaction.get(userChannelRef);
     if (!userChannelSnapshot.exists()) {
       throw new Error("leave_channel_metadata_not_found");
@@ -235,6 +241,7 @@ export async function leaveChatChannelAtomically({
     const userChannelData = userChannelSnapshot.data();
     const channelSnapshot = await transaction.get(channelRef);
     const otherUserId = nonEmptyString(userChannelData.otherUserId);
+    recordingReceiverId = otherUserId;
     const otherUserChannelRef =
       otherUserId === null
         ? null
@@ -294,4 +301,9 @@ export async function leaveChatChannelAtomically({
 
     return currentUnreadCount;
   });
+  if (recordingReceiverId) recordAcceptedMessage({
+    sourceCollection, channelId, messageId: messageRef.id, senderId: "system",
+    recordingUserId: userId, receiverUserId: Number(recordingReceiverId),
+  });
+  return unreadCount;
 }

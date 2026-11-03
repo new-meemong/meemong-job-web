@@ -1,3 +1,4 @@
+import { recordAcceptedChatMessage } from "@/lib/chat-message-recording";
 import {
   JobPostingChatMessageType,
   JobPostingChatMessageTypeEnum,
@@ -594,6 +595,7 @@ export const useJobPostingChatChannelStore = create<ChatChannelState>(
     ) => {
       try {
         const currentUnreadCount = await leaveChatChannelAtomically({
+          recordAcceptedMessage: recordAcceptedChatMessage,
           firestore: db,
           channelId,
           userId,

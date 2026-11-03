@@ -70,6 +70,8 @@ test("applies every leave transition to one transaction writer", () => {
         messageType: "SYSTEM",
         metaPathList: [],
         senderId: "system",
+        analyticsKind: "automatic",
+        isSystemMessage: true,
         createdAt: timestamp,
         updatedAt: timestamp,
       },
