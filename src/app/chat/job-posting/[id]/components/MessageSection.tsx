@@ -1,3 +1,4 @@
+import { DeletedMessage, MessageActions } from "./message-actions";
 import {
   JobPostingChatMessageType,
   JobPostingChatMessageTypeEnum,
@@ -264,6 +265,7 @@ const MessageSection = ({
       ) : (
         <>
           {messages.map((message) => {
+            if (message.deletedAt) return <DeletedMessage key={message.id} />;
             const messageCreatedAt = message.createdAt as Timestamp;
             const isRead = checkIsRead(messageCreatedAt, message);
 
@@ -273,6 +275,8 @@ const MessageSection = ({
 
             return message.senderId === userId ? (
               <MyMessage
+                channelId={userChannel.channelId}
+                userId={userId ?? ""}
                 key={message.id}
                 message={message}
                 isRead={isRead}
@@ -280,6 +284,8 @@ const MessageSection = ({
               />
             ) : (
               <OtherMessage
+                channelId={userChannel.channelId}
+                userId={userId ?? ""}
                 key={message.id}
                 message={message}
                 userChannel={userChannel}
@@ -301,10 +307,14 @@ const MyMessage = ({
   message,
   isRead,
   source,
+  channelId,
+  userId,
 }: {
   message: JobPostingChatMessageType;
   isRead: boolean;
   source: string;
+  channelId: string;
+  userId: string;
 }) => (
   <MessageWrapper $isMine={true}>
     <MessageContainer>
@@ -316,9 +326,11 @@ const MyMessage = ({
           )}
         </MessageTime>
       </MessageStatusContainer>
-      <MessageItem $isMine={true}>
-        {renderMessageContent(message, source)}
-      </MessageItem>
+      <MessageActions message={message} channelId={channelId} userId={userId}>
+        <MessageItem $isMine={true}>
+          {renderMessageContent(message, source)}
+        </MessageItem>
+      </MessageActions>
     </MessageContainer>
   </MessageWrapper>
 );
@@ -328,10 +340,14 @@ const OtherMessage = ({
   message,
   userChannel,
   source,
+  channelId,
+  userId,
 }: {
   message: JobPostingChatMessageType;
   userChannel: UserJobPostingChatChannelType;
   source: string;
+  channelId: string;
+  userId: string;
 }) => (
   <MessageWrapper $isMine={false}>
     <ProfileContainer>
@@ -347,9 +363,11 @@ const OtherMessage = ({
       </ProfileName>
     </ProfileContainer>
     <MessageContainer>
-      <MessageItem $isMine={false}>
-        {renderMessageContent(message, source)}
-      </MessageItem>
+      <MessageActions message={message} channelId={channelId} userId={userId}>
+        <MessageItem $isMine={false}>
+          {renderMessageContent(message, source)}
+        </MessageItem>
+      </MessageActions>
       <MessageTime>
         {moment((message.createdAt as Timestamp).toDate()).format(
           "MM.DD HH:mm",
