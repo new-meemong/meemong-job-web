@@ -105,7 +105,7 @@ export function MessageActions({
         await navigator.clipboard.writeText(message.message);
         setToast("메시지를 복사했어요");
       } else if (
-        (message.createdAt &&
+        (message.messageType === "text" && message.createdAt &&
           "toMillis" in message.createdAt &&
           Date.now() - message.createdAt.toMillis() >= 360000) ||
         (await deleteOwnMessage(channelId, message.id, userId)) === "expired"

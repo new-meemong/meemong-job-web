@@ -260,7 +260,7 @@ export const useJobPostingChatMessageStore = create<JobPostingChatMessageState>(
   }),
 );
 
-export const deletedMessageText = "메시지가 삭제되었습니다";
+export const deletedMessageText = "삭제됨";
 
 export async function deleteOwnMessage(
   channelId: string,
@@ -292,7 +292,7 @@ export async function deleteOwnMessage(
     const sent = source.createdAt?.toMillis();
     if (typeof sent !== "number")
       throw new Error("메시지 삭제에 실패했습니다");
-    if (Date.now() - sent >= 360000) return "expired";
+    if (source.messageType === "text" && Date.now() - sent >= 360000) return "expired";
     const metadata = await Promise.all(
       active.map((id) =>
         tx.get(doc(db, "users", id, "userJobPostingChatChannels", channelId)),
