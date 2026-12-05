@@ -1,29 +1,26 @@
-import ArrangeInterviewButton from "./buttons/ArrangeInterviewButton";
 import HowToUseButton from "./buttons/HowToUseButton";
-import LeaveButton from "./buttons/LeaveButton";
 import SendResumeButton from "./buttons/SendResumeButton";
 import { UserJobPostingChatChannelType } from "@/types/chat/job-posting/user-job-posting-chat-channel-type";
 import ViewJobPostingButton from "./buttons/ViewJobPostingButton";
 import ViewResumeButton from "./buttons/ViewResumeButton";
-import pxToVw from "@/lib/dpi-converter";
 import styled from "styled-components";
-import { useSearchParams } from "next/navigation";
 
 const Container = styled.div`
   display: flex;
-  justify-content: space-between;
-  padding: 0 ${pxToVw(20)};
-  padding-bottom: ${pxToVw(2)};
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 16px;
 `;
 
 const TopButtonSection = ({
+  canSend,
   userChannel,
   userId,
 }: {
+  canSend: boolean;
   userChannel: UserJobPostingChatChannelType | null;
   userId: string | null;
 }) => {
-  const source = useSearchParams().get("source");
   // console.log("moonsae topButtonSection channel", userChannel);
 
   if (!userChannel) return null;
@@ -43,41 +40,33 @@ const TopButtonSection = ({
         return (
           <>
             <HowToUseButton />
-            <ArrangeInterviewButton />
-            <SendResumeButton
+            <SendResumeButton disabled={!canSend}
               channelId={channelId}
               senderId={userId}
               receiverId={otherUser.id}
             />
-            <ViewJobPostingButton postId={resolvedPostId} />
-            <LeaveButton />
+            <ViewJobPostingButton postId={resolvedPostId} label="공고 보기" />
           </>
         );
       case "jobPostingStore":
         return (
           <>
             <HowToUseButton />
-            <ArrangeInterviewButton />
-            <ViewJobPostingButton postId={resolvedPostId} />
-            <LeaveButton />
+            <ViewJobPostingButton postId={resolvedPostId} label="모집공고 보기" />
           </>
         );
       case "resumeApplicant":
         return (
           <>
             <HowToUseButton />
-            <ArrangeInterviewButton />
             <ViewResumeButton postId={resolvedPostId} />
-            <LeaveButton />
           </>
         );
       case "resumeStore":
         return (
           <>
             <HowToUseButton />
-            <ArrangeInterviewButton />
             <ViewResumeButton postId={resolvedPostId} />
-            <LeaveButton />
           </>
         );
       default:

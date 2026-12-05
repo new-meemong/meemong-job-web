@@ -1,37 +1,22 @@
-import ChatSendResumeIcon from "@/components/icons/chats/ChatSendResumeIcon";
+import { ChatActionButton } from "./ChatActionButton";
 import { JobPostingChatMessageTypeEnum } from "@/types/chat/job-posting/job-posting-chat-message-type";
 import NoticeModal from "@/components/modals/NoticeModal";
-import { fonts } from "@/styles/fonts";
-import pxToVw from "@/lib/dpi-converter";
-import styled from "styled-components";
 import { toast } from "react-hot-toast";
 import { useJobPostingChatMessageStore } from "@/stores/job-posting-chat-message-store";
 import { useResumeListStore } from "@/stores/resume-list-store";
 import { useState } from "react";
 import { JOB_POSTING_V2_CHANNEL_UNAVAILABLE_ERROR } from "@/stores/chat/job-posting-chat-message-policy";
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: ${pxToVw(2)};
-  width: ${pxToVw(70)};
-
-  height: fit-content;
-  cursor: pointer;
-`;
-
-const Label = styled.div`
-  ${fonts.greyNormal12}
-`;
 
 interface SendResumeButtonProps {
+  disabled: boolean;
   channelId: string;
   senderId: string | null;
   receiverId: string;
 }
 
 const SendResumeButton = ({
+  disabled,
   channelId,
   senderId,
   receiverId,
@@ -45,7 +30,7 @@ const SendResumeButton = ({
   }));
 
   const handleSendResume = async () => {
-    if (!senderId) return;
+    if (disabled || !senderId) return;
 
     const result = await checkMyResumeExist();
 
@@ -77,10 +62,7 @@ const SendResumeButton = ({
 
   return (
     <>
-      <Container onClick={handleSendResume}>
-        <ChatSendResumeIcon />
-        <Label>이력서 전송</Label>
-      </Container>
+      <ChatActionButton disabled={disabled} onClick={handleSendResume}>이력서 전송</ChatActionButton>
       <NoticeModal
         isOpen={isOpenModal}
         onClose={() => setIsOpenModal(false)}

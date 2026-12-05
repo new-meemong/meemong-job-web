@@ -1,3 +1,6 @@
+import LeaveDialog from "@/app/chat/job-posting/[id]/components/buttons/LeaveButton";
+import { apiFetch } from "@/apis/fetch";
+import toast from "react-hot-toast";
 import BackIcon from "./header-icons/BackIcon";
 import ConfirmModal from "../modals/ConfirmModal";
 import OptionIcon from "./header-icons/OptionIcon";
@@ -15,8 +18,8 @@ const Container = styled.div`
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  height: ${pxToVw(52)};
-  padding-bottom: ${pxToVw(12)};
+  height: 50px;
+  flex-shrink: 0;
   padding-left: ${pxToVw(8)};
   padding-right: ${pxToVw(8)};
   position: sticky;
@@ -35,14 +38,22 @@ const RightContainer = styled.div`
 `;
 
 const Title = styled.span`
+  display: flex; align-items: center; gap: 8px; flex: 1;
   ${fonts.greyTextBold18}
 `;
 
 const JobPostingChatDetailHeader = ({
+  channelId, peerId, profileUrl, byMe, canBlock, onBlock,
   otherUserDisplayName,
   source,
   onBeforeBack,
 }: {
+  channelId: string;
+  peerId?: string;
+  profileUrl?: string;
+  byMe: boolean;
+  canBlock: boolean;
+  onBlock: () => Promise<void>;
   otherUserDisplayName: string;
   source: string;
   onBeforeBack?: () => Promise<void>;
@@ -52,8 +63,12 @@ const JobPostingChatDetailHeader = ({
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isNavigatingBack, setIsNavigatingBack] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const host = () => (window as Window & { GoAppRouter?: { postMessage: (value: string) => void } }).GoAppRouter;
+  const blockLabel = byMe ? "차단 해제" : "차단하기";
   const options = [
-    { key: "차단하기", value: "차단하기" },
+    { key: "나가기", value: "나가기" },
+    ...(canBlock ? [{ key: blockLabel, value: blockLabel }] : []),
     { key: "신고하기", value: "신고하기" },
   ];
 
@@ -85,16 +100,19 @@ const JobPostingChatDetailHeader = ({
   };
 
   const handleOptionClick = () => {
-    // setIsOptionModalOpen(true);
+    setIsOptionModalOpen(true);
   };
 
   const handleOptionSelect = (option: string | null) => {
     setIsOptionModalOpen(false);
 
-    if (option === "차단하기") {
+    if (option === "나가기") { setLeaveOpen(true); return; }
+    if (option === blockLabel) {
       setIsConfirmModalOpen(true);
     } else if (option === "신고하기") {
-      setIsReportModalOpen(true);
+      const bridge = source === "app" && host();
+      if (bridge) bridge.postMessage(JSON.stringify("/chat/model-matching/report/" + encodeURIComponent(channelId)));
+      else setIsReportModalOpen(true);
     }
   };
 
@@ -103,10 +121,13 @@ const JobPostingChatDetailHeader = ({
       <LeftContainer onClick={handleBackClick}>
         <BackIcon />
       </LeftContainer>
-      <Title>{otherUserDisplayName}</Title>
+      <Title onClick={() => { if (source === "app" && peerId) host()?.postMessage(JSON.stringify("/designer/profile/" + encodeURIComponent(peerId))); }}>
+        <img width={32} height={32} alt="" style={{ borderRadius: "50%", objectFit: "cover" }} src={profileUrl || "/images/default_profile_image.jpg"} />
+        {otherUserDisplayName}</Title>
       <RightContainer onClick={handleOptionClick}>
-        {/* <OptionIcon /> */}
+        <span style={{display:"block",transform:"rotate(90deg)"}}><OptionIcon /></span>
       </RightContainer>
+      <LeaveDialog open={leaveOpen} onClose={() => setLeaveOpen(false)} />
       <SingleSelectBottomModal
         isOpen={isOptionModalOpen}
         onClose={() => setIsOptionModalOpen(false)}
@@ -116,20 +137,26 @@ const JobPostingChatDetailHeader = ({
       <ConfirmModal
         isOpen={isConfirmModalOpen}
         onClose={() => setIsConfirmModalOpen(false)}
-        message={`차단하시겠습니까?\n\n차단하면 더 이상 채팅을 받지 않습니다.`}
-        confirmText="차단하기"
-        onConfirm={() => {}}
+        message={byMe ? "차단을 해제하시겠습니까?" : "차단하시겠습니까?"}
+        confirmText={blockLabel}
+        onConfirm={onBlock}
         cancelText="취소"
         isWarning
       />
-      <ConfirmModal
-        isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
-        message="신고하시겠습니까?"
-        confirmText="신고하기"
-        onConfirm={() => {}}
-        cancelText="취소"
-        isWarning
+      <SingleSelectBottomModal isOpen={isReportModalOpen} onClose={() => setIsReportModalOpen(false)}
+        options={["타 플랫폼 이용 유도","가격, 프로필 등의 허위기재","불건전한 채팅","과도한 재료비 요구","노쇼(No-Show)","지각, 일방적 예약취소","협의되지 않은 초상권 이미지 사용","기타 (직접입력)"].map(reason => ({key: reason, value: reason}))}
+        onSelect={async reason => {
+          setIsReportModalOpen(false);
+          if (!reason) return;
+          const other = reason === "기타 (직접입력)";
+          const reasonOtherText = other ? window.prompt("신고 사유를 입력해주세요")?.trim() : undefined;
+          if ((other && !reasonOtherText) || !window.confirm("신고하시겠습니까?")) return;
+          try {
+            await apiFetch("/api/v1/chatting-room-reports", "POST", {chattingRoomId: channelId, reason, ...(other ? {reasonOtherText} : {})});
+            toast.success("신고가 접수되었습니다.");
+            await handleBackClick();
+          } catch { toast.error("신고를 접수하지 못했어요."); }
+        }}
       />
     </Container>
   );

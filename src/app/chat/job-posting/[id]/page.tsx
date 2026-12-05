@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { apiFetch } from "@/apis/fetch";
+import toast from "react-hot-toast";
 import CenterSpinner from "@/components/spinners/CenterSpinner";
 import { JobPostingChatChannelType } from "@/types/chat/job-posting/job-posting-chat-channel-type";
 import JobPostingChatDetailHeader from "@/components/headers/JobPostingChatDetailHeader";
@@ -21,66 +23,64 @@ import { JOB_POSTING_V2_CHANNEL_UNAVAILABLE_ERROR } from "@/stores/chat/job-post
 const Container = styled.div`
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  position: fixed; // 추가
-  top: 0; // 추가
-  left: 0; // 추가
-  right: 0; // 추가
-  bottom: 0;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
 `;
 
 const InputContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: ${pxToVw(16)};
-  border-top: 1px solid #eee;
   background: white;
-  position: fixed; // 추가
-  bottom: 0;
-  left: 0; // 추가
-  right: 0; // 추가
-  width: 100%;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  flex-shrink: 0;
 `;
 
 const MessageInputRow = styled.div`
   display: flex;
-  width: 100%;
+  align-items: flex-end;
+  gap: 8px;
+  border-radius: 20px;
+  background: #f8f9fb;
+  box-shadow: inset 0 0 0 1px #eff1f4;
+  padding: 4px 4px 4px 16px;
 `;
 
-const ChannelUnavailableNotice = styled.div`
-  margin-bottom: ${pxToVw(8)};
-  color: #666;
-  text-align: center;
-`;
-
-const MessageInput = styled.input`
+const MessageInput = styled.textarea`
   flex: 1;
-  padding: ${pxToVw(8)} ${pxToVw(12)};
-  border: ${pxToVw(1)} solid #ddd;
-  border-radius: ${pxToVw(4)};
-  margin-right: ${pxToVw(8)};
-
-  &:disabled {
-    background-color: #f5f5f5;
-    color: #999;
-  }
+  min-width: 0;
+  resize: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  min-height: 32px;
+  max-height: 98px;
+  overflow-y: auto;
+  padding: 5px 0;
+  &::placeholder { color: #99a2ad; }
 `;
 
 const SendButton = styled.button`
-  padding: ${pxToVw(8)} ${pxToVw(16)};
-  background-color: #007bff;
+  border: 0;
+  padding: 0;
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #1d2024;
   color: white;
-  border: none;
-  border-radius: ${pxToVw(4)};
-  cursor: pointer;
-
-  &:hover {
-    background-color: #0056b3;
-  }
-
-  &:disabled {
-    background-color: #ccc;
-    cursor: default;
+  &:disabled { background: #eff1f4; color: #b7bcc7; }
+  &::after {
+    content: '';
+    background: currentColor;
+    width: 16px;
+    height: 16px;
+    mask: url('/icons/chats/arrow-right-line.svg') center / contain no-repeat;
+    transform: rotate(-90deg);
   }
 `;
 
@@ -99,11 +99,43 @@ export default function JobPostingChatDetailPage({
 
   const [error, setError] = useState<string | null>(null);
 
-  const channelUnavailable =
-    sendUnavailable ||
-    userChannel?.deletedAt != null ||
-    userChannel?.otherUserLeft === true;
+  const peerId = userChannel?.otherUserId || userChannel?.otherUser?.id;
+  const token = useAuthStore(state => state.jwt);
+  const [relation, setRelation] = useState<{ key: object; mine: boolean; theirs: boolean } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [blockError, setBlockError] = useState(false);
+  const key = useMemo(() => ({}), [params.id, peerId, token]);
+  const current = relation?.key === key ? relation : null;
+  useEffect(() => {
+    let active = true;
+    setBlockError(!peerId || !token);
+    if (peerId && token) {
+      Promise.all([
+        apiFetch("/api/v1/user-block-users/by-user/" + encodeURIComponent(peerId), "GET"),
+        apiFetch("/api/v1/user-block-users/blocked-by/" + encodeURIComponent(peerId), "GET"),
+      ]).then(([mine, theirs]) => {
+        if (typeof mine?.data !== "boolean" || typeof theirs?.data !== "boolean") throw new Error();
+        if (active) setRelation({ key, mine: mine.data, theirs: theirs.data });
+      }).catch(() => { if (active) setBlockError(true); });
+    }
+    return () => { active = false; };
+  }, [peerId, token, key, revision]);
 
+  const inactive = sendUnavailable || !!userChannel?.deletedAt || !!userChannel?.otherUserLeft;
+  const blocked = !!(current?.mine || current?.theirs);
+  const channelUnavailable = inactive || !current || blocked || !!userChannel?.isBlockChannel;
+  const hint = inactive ? "채팅방이 비활성화 되었습니다" : !current ? "확인 중..." :
+    blocked ? "차단된 채팅방입니다" : userChannel?.isBlockChannel ? "정책위반으로 차단된 유저입니다" : "메시지 보내기";
+
+  async function toggleBlock() {
+    if (!current || !peerId) return;
+    try {
+      if (current.mine) await apiFetch("/api/v1/user-block-users/by-user/" + encodeURIComponent(peerId), "DELETE");
+      else await apiFetch("/api/v1/user-block-users", "POST", { blockedUserId: Number(peerId) });
+      setRelation({ ...current, mine: !current.mine });
+      setRevision(value => value + 1);
+    } catch { toast.error("차단 상태를 변경하지 못했어요."); }
+  }
   const { userId, login } = useAuthStore((state) => ({
     userId: state.userId,
     login: state.login,
@@ -271,38 +303,30 @@ export default function JobPostingChatDetailPage({
       <JobPostingChatDetailHeader
         otherUserDisplayName={userChannel?.otherUser?.DisplayName || ""}
         source={source}
+        channelId={params.id}
+        profileUrl={blocked ? undefined : userChannel?.otherUser?.profileUrl}
+        peerId={peerId}
+        canBlock={!!current}
+        byMe={!!current?.mine}
+        onBlock={toggleBlock}
         onBeforeBack={handleBeforeBack}
       />
 
-      <TopButtonSection userChannel={userChannel} userId={userId || null} />
+      <TopButtonSection canSend={!channelUnavailable} userChannel={userChannel} userId={userId || null} />
 
-      <MessageSection userChannel={userChannel!} source={source} />
+      <MessageSection blocked={blocked} userChannel={userChannel!} source={source} />
       <InputContainer>
-        {channelUnavailable && (
-          <ChannelUnavailableNotice>
-            상대방이 나간 채팅방입니다.
-          </ChannelUnavailableNotice>
-        )}
+        {blockError && <button onClick={() => setRevision(value => value + 1)}>차단 상태 다시 확인</button>}
         <MessageInputRow>
           <MessageInput
-            type="text"
+            rows={1}
+            ref={(field) => { if (field) { field.style.height = "auto"; field.style.height = field.scrollHeight + "px"; } }}
             value={messageText}
             disabled={channelUnavailable}
             onChange={(e) => setMessageText(e.target.value)}
-            placeholder={
-              channelUnavailable
-                ? "메시지를 보낼 수 없습니다."
-                : "메시지를 입력하세요..."
-            }
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleSendMessage();
-              }
-            }}
+            placeholder={hint}
           />
-          <SendButton disabled={channelUnavailable} onClick={handleSendMessage}>
-            전송
-          </SendButton>
+          <SendButton aria-label="메시지 보내기" disabled={channelUnavailable || !messageText.trim()} onClick={handleSendMessage} />
         </MessageInputRow>
       </InputContainer>
     </Container>

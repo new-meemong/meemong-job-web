@@ -1,35 +1,14 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
-import ChatLeaveIcon from "@/components/icons/chats/ChatLeaveIcon";
 import ConfirmModal from "@/components/modals/ConfirmModal";
-import { fonts } from "@/styles/fonts";
-import pxToVw from "@/lib/dpi-converter";
-import styled from "styled-components";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/auth-store";
 import { useJobPostingChatChannelStore } from "@/stores/job-posting-chat-channel-store";
-import { useState } from "react";
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: ${pxToVw(2)};
-  width: ${pxToVw(70)};
-
-  height: fit-content;
-  cursor: pointer;
-`;
-
-const Label = styled.div`
-  ${fonts.greyNormal12}
-`;
-
-const LeaveButton = () => {
+export default function LeaveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
-  const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
 
   const { user } = useAuthStore((state) => ({
     user: state.user,
@@ -41,9 +20,6 @@ const LeaveButton = () => {
     leaveChannel: state.leaveChannel,
   }));
 
-  const handleLeaveClick = () => {
-    setIsLeaveModalOpen(true);
-  };
   const handleLeaveChannel = async () => {
     if (!user) return;
 
@@ -68,23 +44,6 @@ const LeaveButton = () => {
     }
   };
 
-  return (
-    <>
-      <Container onClick={() => setIsLeaveModalOpen(true)}>
-        <ChatLeaveIcon />
-        <Label>나가기</Label>
-      </Container>
-
-      <ConfirmModal
-        isOpen={isLeaveModalOpen}
-        onClose={() => setIsLeaveModalOpen(false)}
-        onConfirm={handleLeaveChannel}
-        message="정말 채팅방을 나가시겠습니까?"
-        confirmText="나가기"
-        isWarning={true}
-      />
-    </>
-  );
-};
-
-export default LeaveButton;
+  return <ConfirmModal isOpen={open} onClose={onClose} onConfirm={handleLeaveChannel}
+    message="정말 채팅방을 나가시겠습니까?" confirmText="나가기" isWarning />;
+}
