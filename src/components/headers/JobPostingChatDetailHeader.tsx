@@ -2,8 +2,9 @@ import LeaveDialog from "@/app/chat/job-posting/[id]/components/buttons/LeaveBut
 import { apiFetch } from "@/apis/fetch";
 import toast from "react-hot-toast";
 import BackIcon from "./header-icons/BackIcon";
+import Image from "next/image";
 import ConfirmModal from "../modals/ConfirmModal";
-import OptionIcon from "./header-icons/OptionIcon";
+import ChatActionMenu from "../drop-downs/chat-action-menu";
 import SingleSelectBottomModal from "../modals/single-select-bottom-modal";
 import { colors } from "@/styles/colors";
 import { fonts } from "@/styles/fonts";
@@ -33,10 +34,6 @@ const LeftContainer = styled.div`
   width: ${pxToVw(40)};
 `;
 
-const RightContainer = styled.div`
-  width: ${pxToVw(40)};
-`;
-
 const Title = styled.span`
   display: flex; align-items: center; gap: 8px; flex: 1;
   ${fonts.greyTextBold18}
@@ -59,19 +56,12 @@ const JobPostingChatDetailHeader = ({
   onBeforeBack?: () => Promise<void>;
 }) => {
   const router = useRouter();
-  const [isOptionModalOpen, setIsOptionModalOpen] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isNavigatingBack, setIsNavigatingBack] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const host = () => (window as Window & { GoAppRouter?: { postMessage: (value: string) => void } }).GoAppRouter;
-  const blockLabel = byMe ? "차단 해제" : "차단하기";
-  const options = [
-    { key: "나가기", value: "나가기" },
-    ...(canBlock ? [{ key: blockLabel, value: blockLabel }] : []),
-    { key: "신고하기", value: "신고하기" },
-  ];
-
+  const blockLabel = byMe ? "차단해제" : "차단하기";
   const handleBackClick = async () => {
     if (isNavigatingBack) return;
     setIsNavigatingBack(true);
@@ -99,20 +89,12 @@ const JobPostingChatDetailHeader = ({
     }
   };
 
-  const handleOptionClick = () => {
-    setIsOptionModalOpen(true);
-  };
-
-  const handleOptionSelect = (option: string | null) => {
-    setIsOptionModalOpen(false);
-
-    if (option === "나가기") { setLeaveOpen(true); return; }
-    if (option === blockLabel) {
-      setIsConfirmModalOpen(true);
-    } else if (option === "신고하기") {
-      const bridge = source === "app" && host();
-      if (bridge) bridge.postMessage(JSON.stringify("/chat/model-matching/report/" + encodeURIComponent(channelId)));
-      else setIsReportModalOpen(true);
+  const handleReport = () => {
+    const bridge = source === "app" && host();
+    if (bridge) {
+      bridge.postMessage(JSON.stringify("/chat/model-matching/report/" + encodeURIComponent(channelId)));
+    } else {
+      setIsReportModalOpen(true);
     }
   };
 
@@ -124,16 +106,15 @@ const JobPostingChatDetailHeader = ({
       <Title onClick={() => { if (source === "app" && peerId) host()?.postMessage(JSON.stringify("/designer/profile/" + encodeURIComponent(peerId))); }}>
         <img width={32} height={32} alt="" style={{ borderRadius: "50%", objectFit: "cover" }} src={profileUrl || "/images/default_profile_image.jpg"} />
         {otherUserDisplayName}</Title>
-      <RightContainer onClick={handleOptionClick}>
-        <span style={{display:"block",transform:"rotate(90deg)"}}><OptionIcon /></span>
-      </RightContainer>
-      <LeaveDialog open={leaveOpen} onClose={() => setLeaveOpen(false)} />
-      <SingleSelectBottomModal
-        isOpen={isOptionModalOpen}
-        onClose={() => setIsOptionModalOpen(false)}
-        options={options}
-        onSelect={handleOptionSelect}
+      <ChatActionMenu
+        icon={<Image src="/icons/headers/option.svg" width={24} height={24} alt="" style={{ transform: "rotate(90deg)" }} />}
+        items={[
+          { label: "신고하기", onSelect: handleReport },
+          { label: blockLabel, disabled: !canBlock, onSelect: () => setIsConfirmModalOpen(true) },
+          { label: "나가기", onSelect: () => setLeaveOpen(true) },
+        ]}
       />
+      <LeaveDialog open={leaveOpen} onClose={() => setLeaveOpen(false)} />
       <ConfirmModal
         isOpen={isConfirmModalOpen}
         onClose={() => setIsConfirmModalOpen(false)}
