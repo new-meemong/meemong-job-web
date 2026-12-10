@@ -2,9 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import styled from "styled-components";
 
-const Root = styled.div`
-  position: relative;
-`;
 const Trigger = styled.button`
   display: grid;
   place-items: center;
@@ -17,8 +14,9 @@ const Trigger = styled.button`
 `;
 const Actions = styled.div`
   position: absolute;
-  top: 100%;
-  right: 8px;
+  /* Anchor to the sticky chat header, independently of its trigger padding. */
+  top: calc(100% - 4px);
+  right: 16px;
   width: 148px;
   box-sizing: border-box;
   padding: 4px;
@@ -58,7 +56,7 @@ export default function ChatActionMenu({ icon, items }: {
   }, [open]);
 
   return (
-    <Root ref={root}
+    <div ref={root}
       onBlur={(event) => {
         // WebKit can blur a focused trigger with no next target before firing the tapped action.
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -80,6 +78,6 @@ export default function ChatActionMenu({ icon, items }: {
           {item.label}
         </Action>)}
       </Actions>}
-    </Root>
+    </div>
   );
 }
