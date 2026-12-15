@@ -214,6 +214,9 @@ const MessageSection = ({
 
   useEffect(() => {
     if (!userChannel?.channelId || !userId || loading) return;
+    // 앱이 백그라운드인 동안 도착한 메시지는 사용자가 보지 않았으므로 읽음으로
+    // 기록하지 않는다. 화면이 다시 보이면 아래 visibilitychange에서 기록한다.
+    if (document.visibilityState !== "visible") return;
 
     void markJobPostingChannelMessagesRead(userChannel.channelId, userId);
   }, [
