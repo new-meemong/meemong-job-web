@@ -86,6 +86,7 @@ export default function PageContent({
   const source = searchParams.get("source") || undefined;
   const noButton = searchParams.get("noButton") || undefined; // 앱 채팅에서 하단 버튼 없이 view만 보여줄때
 
+  const authorId = jobPosting.User?.id ?? jobPosting.userId;
   const isMine = jobPosting.userId.toString() === userId;
 
   const { JobPostingsStoreImages }: { JobPostingsStoreImages: ImageType[] } =
@@ -299,7 +300,7 @@ export default function PageContent({
                   channelType: ChatV2ChannelType.JOB_POSTING,
                   postType: ChatV2PostType.JOB_POSTING,
                   postId: jobPosting.id.toString(),
-                  targetUserId: jobPosting.userId.toString(),
+                  targetUserId: authorId.toString(),
                   originEntrySource:
                     ChatOriginEntrySource.JOB_POSTING_DETAIL_APPLY_CHAT,
                 })
@@ -309,7 +310,7 @@ export default function PageContent({
 
               const { channelId, isCreated } = await findOrCreateChannel({
                 senderId: userId,
-                receiverId: jobPosting.userId.toString(),
+                receiverId: authorId.toString(),
                 jobPostingId: jobPosting.id,
                 resumeId: null,
               });
@@ -331,7 +332,7 @@ export default function PageContent({
                     },
                   ],
                   senderId: userId,
-                  receiverId: jobPosting.userId.toString(),
+                  receiverId: authorId.toString(),
                 });
 
                 if (success) {
@@ -350,7 +351,7 @@ export default function PageContent({
                 const message = {
                   type: "system" as const,
                   postId,
-                  postUserId: jobPosting.User?.id.toString(),
+                  postUserId: authorId.toString(),
                   chatChannelId: channelId,
                 };
                 window.startChat(message);

@@ -20,7 +20,7 @@ import {
   WorkTypeKeyResume,
 } from "./resume-keys";
 
-import { UserType } from "./user-type";
+import { JobAuthor } from "./user-type";
 
 export interface ResumeType {
   id: string;
@@ -69,5 +69,5 @@ export interface ResumeType {
   deletedAt: string | null; // 삭제 일시 (ISO 8601 형식 또는 null)
 
   userId: number;
-  User: UserType;
+  User: (JobAuthor & { profileUrl?: string | null }) | null;
 }

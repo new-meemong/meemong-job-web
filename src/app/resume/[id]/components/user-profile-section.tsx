@@ -29,7 +29,6 @@ const ArrowRight = styled(ArrowRightGreyOutlineIcon)`
 interface UserProfileProps {
   userImage: string;
   userName: string;
-  userId: string;
 }
 
 const UserProfile = ({ userImage, userName }: UserProfileProps) => {

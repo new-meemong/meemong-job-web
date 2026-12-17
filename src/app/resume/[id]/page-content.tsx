@@ -58,6 +58,7 @@ export default function PageContent({
     addResumeViewCount: state.addResumeViewCount,
   }));
 
+  const authorId = resume?.User?.id;
   const isMine = resume?.userId?.toString() === userId;
 
   const noButton = searchParams.get("noButton") || undefined; // 앱 채팅에서 하단 버튼 없이 view만 보여줄때
@@ -123,10 +124,9 @@ export default function PageContent({
       <ContentContainer>
         <UserProfile
           userImage={
-            resume.User.profileUrl || "/images/resume_profile_default.svg"
+            resume.User?.profileUrl || "/images/resume_profile_default.svg"
           }
-          userName={resume.User.DisplayName || resume.userName}
-          userId={resume.User.id}
+          userName={resume.User?.displayName || resume.userName}
         />
         <Divider />
         <TitleSection title={resume.shortDescription} />
@@ -137,9 +137,9 @@ export default function PageContent({
         <Divider />
         <SelfIntroductionSection description={resume.description} />
       </ContentContainer>
-      {userId && !isMine && !noButton && (
+      {userId && !isMine && !noButton && authorId != null && (
         <BottomButtonSection
-          postUserId={resume.User.id.toString()}
+          postUserId={authorId.toString()}
           postId={resume.id}
           source={source}
         />

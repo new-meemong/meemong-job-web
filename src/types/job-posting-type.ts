@@ -27,7 +27,7 @@ import {
 } from "./job-posting-keys";
 
 import { ImageType } from "./image-type";
-import { UserType } from "./user-type";
+import { JobAuthor } from "./user-type";
 
 export interface JobPostingType {
   // 고유 식별자
@@ -121,5 +121,5 @@ export interface JobPostingType {
   // // 기타 옵션
 
   JobPostingsStoreImages: ImageType[];
-  User: UserType;
+  User: JobAuthor | null;
 }

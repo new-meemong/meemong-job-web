@@ -1,3 +1,10 @@
+export interface JobAuthor {
+  id: number;
+  displayName: string | null;
+  profilePictureURL: string | null;
+  socialCode: string;
+}
+
 export interface UserType {
   id: string;
   DisplayName: string;
